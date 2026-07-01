@@ -1,0 +1,52 @@
+# Environment variables - NEVER commit this
+.env
+.env.local
+.env.production
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Database & user uploads
+interview_history.db
+*.db
+uploads/
+uploads/*
+!uploads/.gitkeep
+
+# Session data
+uploads/session_data.json
+
+# IDE & Editor
+.vscode/
+.idea/
+*.cursor
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+
+# Logs
+*.log
+logs/
+
+# Distribution
+dist/
+build/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Interview Coach</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="logo-icon">&#9672;</span><span>Interview<strong>Coach</strong></span></div>
+  <div class="step-tracker">
+    <div class="step active" id="st-1"><span>1</span> ATS Analysis</div>
+    <div class="step-line"></div>
+    <div class="step" id="st-2"><span>2</span> Interview</div>
+    <div class="step-line"></div>
+    <div class="step" id="st-3"><span>3</span> Report</div>
+  </div>
+  <a href="/history" class="btn-outline" style="font-size:.8rem;padding:.4rem .9rem">History</a>
+</header>
+
+<main>
+
+<!-- STEP 1 -->
+<section id="step-1" style="display:block">
+  <div class="section-header">
+    <h1>Resume &amp; JD Analysis</h1>
+    <p>Upload your resume and paste the job description to get your ATS score and personalized interview.</p>
+  </div>
+
+  <div class="selectors-row">
+    <div class="selector-group">
+      <label>Interview Mode</label>
+      <div class="mode-pills" id="mode-pills">
+        <button class="mode-pill active" data-mode="full">Full Interview</button>
+        <button class="mode-pill" data-mode="technical">Technical</button>
+        <button class="mode-pill" data-mode="hr">HR Round</button>
+        <button class="mode-pill" data-mode="behavioral">Behavioral</button>
+        <button class="mode-pill" data-mode="dsa">DSA Round</button>
+      </div>
+    </div>
+    <div class="selector-group">
+      <label>Difficulty Level</label>
+      <div class="mode-pills">
+        <button class="diff-pill active" data-diff="fresher">Fresher</button>
+        <button class="diff-pill" data-diff="mid">Mid-Level</button>
+        <button class="diff-pill" data-diff="senior">Senior</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="upload-grid">
+    <div class="upload-card" id="resume-drop">
+      <div class="upload-icon">&#128196;</div>
+      <h3>Your Resume</h3>
+      <p>PDF, DOCX, or TXT</p>
+      <input type="file" id="resume-file" accept=".pdf,.docx,.doc,.txt" hidden />
+      <button class="btn-outline" onclick="document.getElementById('resume-file').click()">Choose File</button>
+      <div class="file-name" id="resume-name">No file selected</div>
+    </div>
+    <div class="upload-card jd-card">
+      <div class="upload-icon">&#128203;</div>
+      <h3>Job Description</h3>
+      <p>Paste the full JD text</p>
+      <textarea id="jd-text" placeholder="Paste the complete job description here..."></textarea>
+    </div>
+  </div>
+
+  <div class="center-action">
+    <button class="btn-primary" onclick="analyzeResume()"><span class="btn-icon">&#9889;</span> Analyze Now</button>
+  </div>
+
+  <div id="ats-results" style="display:none" class="results-panel">
+    <div class="ats-header">
+      <div class="ats-score-ring">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="ring-bg"/><circle cx="60" cy="60" r="50" class="ring-fill" id="score-ring"/></svg>
+        <div class="score-label"><span id="score-number">0</span><small>ATS Score</small></div>
+      </div>
+      <div class="ats-meta">
+        <h2 id="candidate-name">--</h2>
+        <p id="job-title">--</p>
+        <div class="verdict-badge" id="ats-verdict">--</div>
+        <div class="mode-badge" id="mode-badge">--</div>
+      </div>
+    </div>
+    <div class="skills-grid">
+      <div class="skills-box matched"><h4>Matched Skills</h4><div id="matched-skills" class="skill-tags"></div></div>
+      <div class="skills-box missing"><h4>Missing Skills</h4><div id="missing-skills" class="skill-tags"></div></div>
+    </div>
+    <div class="center-action" style="margin-top:2rem">
+      <button class="btn-primary" onclick="goToInterview()">Start Interview</button>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 2 -->
+<section id="step-2" style="display:none">
+  <div class="section-header">
+    <h1>Live Interview <span class="mode-tag" id="interview-mode-tag"></span></h1>
+    <p>Answer each question using voice or text. Camera is optional.</p>
+  </div>
+
+  <div class="interview-layout">
+    <div class="camera-panel">
+      <div class="camera-feed" id="camera-box">
+        <video id="camera-video" autoplay muted playsinline></video>
+        <canvas id="emotion-canvas" style="display:none"></canvas>
+        <div class="camera-off-msg" id="cam-off-msg"><span>&#128247;</span><p>Camera off</p></div>
+        <div class="camera-controls">
+          <button class="cam-btn" id="cam-toggle" onclick="toggleCamera()">Enable Camera</button>
+        </div>
+        <div class="emotion-badge" id="emotion-badge" style="display:none">neutral</div>
+      </div>
+      <div class="progress-info">
+        <div class="q-counter">Question <span id="q-current">1</span> of <span id="q-total">--</span></div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="q-progress"></div></div>
+      </div>
+      <div class="cat-badge" id="q-category">technical</div>
+    </div>
+
+    <div class="qa-panel">
+      <div class="question-box">
+        <div class="q-label">Question</div>
+        <p id="question-text">Loading questions...</p>
+        <div class="hint-row">
+          <button class="hint-btn" onclick="toggleHint()">Show Hint</button>
+          <div class="hint-text" id="hint-text" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="answer-tabs">
+        <button class="tab-btn active" onclick="switchTab('voice')" id="tab-voice">Voice</button>
+        <button class="tab-btn" onclick="switchTab('text')" id="tab-text">Type</button>
+      </div>
+
+      <div id="voice-panel" class="answer-panel">
+        <div class="mic-area">
+          <button class="mic-btn" id="mic-btn" onclick="toggleRecording()">
+            <span class="mic-icon">&#127908;</span>
+            <span class="mic-label">Tap to Record</span>
+          </button>
+          <div class="recording-indicator" id="rec-indicator" style="display:none">
+            <span class="pulse-dot"></span> Recording... <span id="rec-timer">0s</span>
+          </div>
+        </div>
+        <div class="transcript-box" id="voice-transcript">
+          <span class="placeholder-text">Your spoken answer will appear here...</span>
+        </div>
+      </div>
+
+      <div id="text-panel" class="answer-panel" style="display:none">
+        <textarea id="text-answer" placeholder="Type your answer here..."></textarea>
+      </div>
+
+      <div class="answer-actions">
+        <button class="btn-outline" onclick="clearAnswer()">Clear</button>
+        <button class="btn-primary" onclick="submitAnswer()" id="submit-btn">Submit Answer</button>
+      </div>
+
+      <div id="q-feedback" style="display:none" class="q-feedback">
+        <div class="feedback-header">
+          <span class="score-pill" id="fb-score">--/10</span>
+          <span class="verdict-pill" id="fb-verdict">--</span>
+          <span class="comm-pill" id="fb-comm">Comm: --/10</span>
+        </div>
+        <div class="feedback-body">
+          <div class="fb-section"><h5>Strengths</h5><ul id="fb-strengths"></ul></div>
+          <div class="fb-section"><h5>Improve</h5><ul id="fb-improvements"></ul></div>
+          <div class="fb-section"><h5>Ideal Answer</h5><p id="fb-ideal"></p></div>
+        </div>
+        <div class="speech-panel" id="speech-panel" style="display:none">
+          <h5>Speech Analysis</h5>
+          <div class="speech-stats">
+            <div class="speech-stat"><span id="sp-wpm">--</span><small>WPM</small></div>
+            <div class="speech-stat"><span id="sp-pace">--</span><small>Pace</small></div>
+            <div class="speech-stat"><span id="sp-fillers">--</span><small>Fillers</small></div>
+            <div class="speech-stat"><span id="sp-clarity">--/10</span><small>Clarity</small></div>
+            <div class="speech-stat"><span id="sp-conf">--</span><small>Confidence</small></div>
+          </div>
+          <div id="sp-tips" class="sp-tips"></div>
+        </div>
+        <button class="btn-primary" onclick="nextQuestion()" id="next-btn" style="margin-top:1rem">Next Question</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 3 -->
+<section id="step-3" style="display:none">
+  <div class="section-header"><h1>Interview Report</h1><p>Your comprehensive performance analysis.</p></div>
+
+  <div id="report-loading" class="loading-state"><div class="spinner"></div><p>Generating your personalized report...</p></div>
+
+  <div id="report-content" style="display:none">
+    <div class="report-scores">
+      <div class="score-card"><div class="sc-value" id="r-overall">--</div><div class="sc-label">Overall Score</div></div>
+      <div class="score-card"><div class="sc-value" id="r-ats">--</div><div class="sc-label">ATS Match</div></div>
+      <div class="score-card"><div class="sc-value" id="r-answers">--</div><div class="sc-label">Avg Answer</div></div>
+      <div class="score-card"><div class="sc-value" id="r-comm">--</div><div class="sc-label">Communication</div></div>
+    </div>
+    <div class="verdict-card">
+      <div class="verdict-label">Hiring Recommendation</div>
+      <div class="verdict-value" id="r-verdict">--</div>
+      <p id="r-summary">--</p>
+      <p id="r-emotion" style="color:var(--text-muted);font-size:.85rem;margin-top:.5rem"></p>
+    </div>
+    <div class="emotion-report" id="emotion-report" style="display:none">
+      <h3>Facial Emotion During Interview</h3>
+      <div id="emotion-bars" class="emotion-bars"></div>
+    </div>
+    <div class="report-grid">
+      <div class="report-box"><h3>Top Strengths</h3><ul id="r-strengths"></ul></div>
+      <div class="report-box"><h3>Critical Gaps</h3><ul id="r-gaps"></ul></div>
+    </div>
+    <div class="roadmap-section">
+      <h3>Learning Roadmap</h3>
+      <div id="r-roadmap" class="roadmap-cards"></div>
+    </div>
+    <div class="tips-section">
+      <h3>Interview Tips</h3>
+      <div id="r-tips" class="tips-list"></div>
+    </div>
+    <div class="center-action" style="margin-top:3rem;gap:1rem;display:flex;justify-content:center">
+      <button class="btn-outline" onclick="location.reload()">New Interview</button>
+      <a href="/history" class="btn-primary">View History</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div id="loading-overlay" style="display:none" class="loading-overlay">
+  <div class="loading-card"><div class="spinner"></div><p id="loading-msg">Processing...</p></div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
